@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>声取转换器</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="tool-surface" aria-labelledby="app-title">
+        <header class="topbar">
+          <div class="brand-lockup">
+            <div class="brand-mark" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div>
+              <h1 id="app-title">声取转换器</h1>
+              <p id="engine-status">本地处理，等待文件</p>
+            </div>
+          </div>
+          <a class="ghost-link" href="#history-panel">记录</a>
+        </header>
+
+        <div class="workbench">
+          <section class="source-panel" aria-label="转换来源">
+            <div class="segmented" role="tablist" aria-label="来源类型">
+              <button class="segment active" id="file-tab" type="button" data-mode="file" role="tab" aria-selected="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M10 13v5"/><path d="M8 16h4"/></svg>
+                文件
+              </button>
+              <button class="segment" id="url-tab" type="button" data-mode="url" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                链接
+              </button>
+            </div>
+
+            <div class="source-view active" id="file-view" role="tabpanel" aria-labelledby="file-tab">
+              <label class="drop-zone" id="drop-zone">
+                <input id="file-input" type="file" accept="video/*,audio/*" />
+                <span class="drop-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>
+                </span>
+                <span class="drop-title" id="drop-title">选择视频或音频文件</span>
+                <span class="drop-meta" id="file-meta">MP4、WEBM、MOV、MP3、M4A、WAV</span>
+              </label>
+            </div>
+
+            <div class="source-view" id="url-view" role="tabpanel" aria-labelledby="url-tab">
+              <label class="field-label" for="url-input">媒体直链</label>
+              <div class="url-row">
+                <input id="url-input" type="url" inputmode="url" placeholder="https://example.com/video.mp4" autocomplete="off" />
+                <button class="icon-button" id="clear-url" type="button" title="清空链接" aria-label="清空链接">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+              <p class="hint">链接需要允许浏览器读取。</p>
+            </div>
+
+            <div class="visualizer" aria-label="音频预览">
+              <canvas id="wave-canvas" width="900" height="220"></canvas>
+              <div class="visualizer-readout">
+                <span id="source-name">未选择来源</span>
+                <span id="source-size">--</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="control-panel" aria-label="转换设置">
+            <div class="field-grid">
+              <label class="field">
+                <span>格式</span>
+                <select id="format-select"></select>
+              </label>
+
+              <label class="field" id="bitrate-field">
+                <span>码率</span>
+                <select id="bitrate-select">
+                  <option value="96000">96 kbps</option>
+                  <option value="128000" selected>128 kbps</option>
+                  <option value="192000">192 kbps</option>
+                  <option value="256000">256 kbps</option>
+                </select>
+              </label>
+            </div>
+
+            <details class="trim-box">
+              <summary>裁剪时间</summary>
+              <div class="trim-grid">
+                <label class="field">
+                  <span>开始</span>
+                  <input id="start-time" type="text" placeholder="00:00" />
+                </label>
+                <label class="field">
+                  <span>结束</span>
+                  <input id="end-time" type="text" placeholder="留空" />
+                </label>
+              </div>
+            </details>
+
+            <div class="actions">
+              <button class="primary-button" id="convert-button" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/><path d="M8 12h8"/><path d="m13 9 3 3-3 3"/></svg>
+                开始转换
+              </button>
+              <button class="secondary-button" id="reset-button" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/></svg>
+                重置
+              </button>
+            </div>
+
+            <div class="progress-block" aria-live="polite">
+              <div class="progress-copy">
+                <span id="progress-label">空闲</span>
+                <span id="progress-percent">0%</span>
+              </div>
+              <div class="progress-track">
+                <span id="progress-bar"></span>
+              </div>
+            </div>
+
+            <section class="result-panel" id="result-panel" hidden>
+              <div class="result-head">
+                <span>转换完成</span>
+                <a id="download-link" download>下载</a>
+              </div>
+              <audio id="audio-player" controls preload="metadata"></audio>
+            </section>
+
+            <section class="log-panel" aria-label="处理状态">
+              <div id="log-output">准备就绪。</div>
+            </section>
+          </section>
+        </div>
+      </section>
+
+      <section class="history-band" id="history-panel" aria-label="转换记录">
+        <div class="history-head">
+          <h2>转换记录</h2>
+          <button class="text-button" id="clear-history" type="button">清空</button>
+        </div>
+        <div class="history-list" id="history-list">
+          <p class="empty-history">暂无记录</p>
+        </div>
+      </section>
+    </main>
+
+    <script defer src="./app.js"></script>
+  </body>
+</html>
