@@ -468,32 +468,95 @@ function drawVisualizer() {
 
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, width, height);
-  const gradient = ctx.createLinearGradient(0, 0, width, 0);
-  gradient.addColorStop(0, "#35b58e");
-  gradient.addColorStop(0.52, "#f1cf6a");
-  gradient.addColorStop(1, "#d95f4f");
 
-  ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
-  for (let i = 0; i < 5; i += 1) {
-    const y = height * (0.18 + i * 0.15);
-    ctx.fillRect(0, y, width, 1 * ratio);
-  }
+  const time = Date.now() / 1000;
+  const centerX = width * 0.52;
+  const centerY = height * 0.48;
+  const pulse = state.busy ? 1.16 : 1;
 
-  const bars = 72;
-  const gap = 4 * ratio;
-  const barWidth = Math.max(3 * ratio, (width - gap * (bars - 1)) / bars);
-  const t = Date.now() / (state.busy ? 220 : 780);
-  ctx.fillStyle = gradient;
-  for (let i = 0; i < bars; i += 1) {
-    let value = 0.2 + Math.abs(Math.sin(i * 0.42 + t + state.idleSeed)) * 0.5;
-    value += Math.abs(Math.cos(i * 0.11 + t * 0.7)) * 0.12;
-    if (state.busy) value = Math.min(1, value + 0.14);
-    const barHeight = Math.max(8 * ratio, value * height * 0.68);
-    const x = i * (barWidth + gap);
-    const y = (height - barHeight) / 2;
-    roundRect(ctx, x, y, barWidth, barHeight, 999 * ratio);
+  const haze = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, width * 0.55);
+  haze.addColorStop(0, "rgba(105, 222, 255, 0.18)");
+  haze.addColorStop(0.42, "rgba(120, 97, 255, 0.08)");
+  haze.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, width, height);
+
+  for (let i = 0; i < 92; i += 1) {
+    const seed = Math.sin((i + 1) * 78.233 + state.idleSeed * 9.17) * 43758.5453;
+    const x = (seed - Math.floor(seed)) * width;
+    const ySeed = Math.sin((i + 3) * 41.917 + state.idleSeed) * 24634.6345;
+    const y = (ySeed - Math.floor(ySeed)) * height;
+    const twinkle = 0.35 + Math.abs(Math.sin(time * 1.8 + i * 0.73)) * 0.65;
+    const radius = (0.7 + (i % 5) * 0.18) * ratio * twinkle;
+    ctx.beginPath();
+    ctx.fillStyle = i % 9 === 0 ? "rgba(255, 214, 126, 0.9)" : "rgba(214, 239, 255, 0.78)";
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  for (let ring = 0; ring < 4; ring += 1) {
+    const radiusX = (width * (0.19 + ring * 0.075)) * pulse;
+    const radiusY = (height * (0.16 + ring * 0.035)) * pulse;
+    const tilt = -0.42 + ring * 0.24 + Math.sin(time * 0.2 + ring) * 0.05;
+    ctx.save();
+    ctx.rotate(tilt);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = ring % 2 === 0 ? "rgba(120, 226, 255, 0.24)" : "rgba(255, 199, 113, 0.2)";
+    ctx.lineWidth = (1.2 + ring * 0.35) * ratio;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const bodyGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, height * 0.2);
+  bodyGradient.addColorStop(0, "rgba(255, 230, 150, 0.96)");
+  bodyGradient.addColorStop(0.46, "rgba(74, 208, 255, 0.72)");
+  bodyGradient.addColorStop(1, "rgba(91, 72, 184, 0.06)");
+  ctx.beginPath();
+  ctx.arc(0, 0, height * 0.115 * pulse, 0, Math.PI * 2);
+  ctx.fillStyle = bodyGradient;
+  ctx.fill();
+  ctx.restore();
+
+  const lineGradient = ctx.createLinearGradient(0, 0, width, 0);
+  lineGradient.addColorStop(0, "#66f0ff");
+  lineGradient.addColorStop(0.38, "#b998ff");
+  lineGradient.addColorStop(0.68, "#ffd36d");
+  lineGradient.addColorStop(1, "#ff816d");
+
+  for (let layer = 0; layer < 3; layer += 1) {
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 8 * ratio) {
+      const progress = x / width;
+      const drift = time * (state.busy ? 2.2 : 0.75);
+      const amp = height * (0.07 + layer * 0.025) * pulse;
+      const y = centerY
+        + Math.sin(progress * Math.PI * (4.2 + layer) + drift + state.idleSeed) * amp
+        + Math.cos(progress * Math.PI * (8.6 + layer * 1.4) - drift * 0.7) * amp * 0.38;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = layer === 0 ? lineGradient : `rgba(180, 225, 255, ${0.17 - layer * 0.04})`;
+    ctx.lineWidth = (layer === 0 ? 2.8 : 1.4) * ratio;
+    ctx.shadowColor = "rgba(103, 234, 255, 0.6)";
+    ctx.shadowBlur = (layer === 0 ? 14 : 7) * ratio;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  for (let i = 0; i < 18; i += 1) {
+    const angle = time * 0.45 + i * 0.85;
+    const orbit = width * (0.16 + (i % 4) * 0.07);
+    const x = centerX + Math.cos(angle) * orbit;
+    const y = centerY + Math.sin(angle * 1.34) * height * (0.12 + (i % 3) * 0.035);
+    ctx.beginPath();
+    ctx.fillStyle = i % 4 === 0 ? "rgba(255, 214, 109, 0.9)" : "rgba(105, 234, 255, 0.82)";
+    ctx.arc(x, y, (1.2 + (i % 3) * 0.45) * ratio, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   requestAnimationFrame(drawVisualizer);
 }
 
